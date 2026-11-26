@@ -1,4 +1,6 @@
 import LogoSettings from '@/components/LogoSettings';
+import ReplayTourButton from '@/components/ReplayTourButton';
+import WidgetSetup from '@/components/WidgetSetup';
 import { countPhotos } from '@/lib/photos';
 import { getLogoVersion, logoPublicUrl } from '@/lib/logo';
 import { APP_VERSION } from '@/lib/version';
@@ -16,6 +18,8 @@ export default async function AjustesPage() {
       </h2>
 
       <LogoSettings currentLogoUrl={logoPublicUrl(512, version)} />
+
+      <WidgetSetup />
 
       {/* Ficha del álbum */}
       <div className="mt-10 w-full max-w-sm border border-outline-variant/20 bg-surface-container/40 p-6">
@@ -40,6 +44,7 @@ export default async function AjustesPage() {
           Las fotos que borres no se destruyen: quedan guardadas en Supabase y se
           pueden recuperar desde el panel.
         </p>
+        <ReplayTourButton />
       </div>
 
       <p className="mt-10 text-center font-label-caps text-label-caps uppercase tracking-wider text-outline/30">

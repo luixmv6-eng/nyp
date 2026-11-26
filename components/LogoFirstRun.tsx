@@ -4,7 +4,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 
-const DISMISS_KEY = 'arbol:logo-prompt-dismissed';
+export const DISMISS_KEY = 'arbol:logo-prompt-dismissed';
+
+/** Avisa de que el aviso del logo se cerró: el tour de novedades espera a esto. */
+export const LOGO_PROMPT_CLOSED_EVENT = 'arbol:logo-prompt-closed';
 
 /**
  * La primera vez que se abre el álbum (mientras no haya un logo guardado)
@@ -34,6 +37,7 @@ export default function LogoFirstRun() {
       /* si no se puede recordar, volverá a aparecer; no es grave */
     }
     setOpen(false);
+    window.dispatchEvent(new Event(LOGO_PROMPT_CLOSED_EVENT));
   }
 
   return (

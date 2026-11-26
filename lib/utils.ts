@@ -61,3 +61,27 @@ export function extensionFor(file: File): string {
   const ext = file.name.split('.').pop()?.toLowerCase();
   return ext && /^[a-z0-9]{2,5}$/.test(ext) ? ext : 'jpg';
 }
+
+/**
+ * Miniatura de `album/abc.jpg` → `album/abc_thumb.jpg`.
+ *
+ * Vive aquí y no en `lib/photos.ts` porque es sólo manipulación de texto y la
+ * necesitan también componentes de navegador, que no pueden importar un módulo
+ * marcado `server-only`.
+ */
+export function thumbPathFor(path: string): string {
+  const dot = path.lastIndexOf('.');
+  return dot === -1 ? `${path}_thumb` : `${path.slice(0, dot)}_thumb.jpg`;
+}
+
+/**
+ * "26 de Noviembre, 2026 · 18:04" a partir de un timestamp, en la hora local
+ * del dispositivo. Sólo en el navegador: en el servidor saldría en UTC.
+ */
+export function formatNoteStamp(timestamp: string): string {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return '';
+  const offset = date.getTimezoneOffset() * 60_000;
+  const local = new Date(date.getTime() - offset).toISOString();
+  return `${formatLongDate(local.slice(0, 10))} · ${local.slice(11, 16)}`;
+}

@@ -14,6 +14,7 @@ export default function Polaroid({
   brackets = 'none',
   priority = false,
   className = '',
+  cacheKey,
 }: {
   src: string;
   caption?: string | null;
@@ -23,6 +24,8 @@ export default function Polaroid({
   brackets?: 'none' | 'diagonal' | 'all';
   priority?: boolean;
   className?: string;
+  /** Ruta de la miniatura en el bucket, para la copia offline. */
+  cacheKey?: string;
 }) {
   const rotation = stableRotation(seed, maxRotation);
 
@@ -49,6 +52,7 @@ export default function Polaroid({
           src={src}
           alt={caption ?? 'Recuerdo'}
           priority={priority}
+          cacheKey={cacheKey}
           className="photo-vintage h-full w-full object-cover"
         />
       </div>

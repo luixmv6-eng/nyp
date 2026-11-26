@@ -108,6 +108,23 @@ console.log('');
   }
 }
 
+// ── 3b. Tabla notes (versión 1.2) ──────────────────────────────────────────
+{
+  const { count, error } = await supabase
+    .from('notes')
+    .select('id', { count: 'exact', head: true })
+    .is('deleted_at', null);
+
+  if (error) {
+    bad(
+      `No se puede leer la tabla "notes": ${error.message}`,
+      hintFor(error, 'Vuelve a ejecutar schema.sql entero: la sección 6 crea las notas.')
+    );
+  } else {
+    ok(`Tabla "notes" accesible — ${count ?? 0} nota(s) de cariño`);
+  }
+}
+
 // ── 4. Bucket privado de fotos ─────────────────────────────────────────────
 {
   const { error } = await supabase.storage.from('photos').list('', { limit: 1 });

@@ -2,6 +2,10 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { anonClient } from '@/lib/supabase/anon';
 import type { Photo } from '@/lib/types';
+import { thumbPathFor } from '@/lib/utils';
+
+// Se re-exporta para no romper a quien ya la importaba desde aquí.
+export { thumbPathFor };
 
 /** Una foto lista para pintar: la grande y su miniatura. */
 export type PhotoWithUrl = Photo & {
@@ -23,12 +27,6 @@ export type PhotoWithUrl = Photo & {
  */
 const SIGN_TTL = 60 * 60 * 6; // la firma vale 6 h
 const SIGN_CACHE_TTL = 60 * 60 * 4; // se reutiliza 4 h → 2 h de margen
-
-/** Miniatura de `album/abc.jpg` → `album/abc_thumb.jpg`. */
-export function thumbPathFor(path: string): string {
-  const dot = path.lastIndexOf('.');
-  return dot === -1 ? `${path}_thumb` : `${path.slice(0, dot)}_thumb.jpg`;
-}
 
 /**
  * Firma un lote de rutas. Cacheado por lote: mientras el conjunto de fotos no
@@ -117,4 +115,52 @@ export async function countPhotos(): Promise<number> {
     .select('id', { count: 'exact', head: true })
     .is('deleted_at', null);
   return count ?? 0;
+}
+
+/** Lo mínimo para saltar al recuerdo de al lado. */
+export type PhotoNeighbour = {
+  id: string;
+  /** Miniatura, para que el salto no empiece con el hueco en blanco. */
+  thumbUrl: string;
+  photo_date: string;
+};
+
+export type PhotoWithNeighbours = {
+  photo: PhotoWithUrl;
+  /** El anterior del álbum: más reciente. `null` si es el primero. */
+  prev: PhotoNeighbour | null;
+  /** El siguiente del álbum: más antiguo. `null` si es el último. */
+  next: PhotoNeighbour | null;
+  /** Posición dentro del álbum, empezando en 1. */
+  position: number;
+  total: number;
+};
+
+/**
+ * Una foto y las de al lado, en el orden del álbum (de la más reciente a la
+ * más antigua, igual que la galería).
+ *
+ * Se apoya en `listPhotos` en vez de hacer dos consultas con `lt`/`gt`: el
+ * orden lleva dos criterios (`photo_date`, luego `created_at`) y replicarlo en
+ * SQL paginado es fácil de romper. Además, así las URLs salen del mismo lote
+ * firmado que ya usan el árbol y la galería, y la miniatura del vecino suele
+ * estar ya en la caché del navegador.
+ */
+export async function getPhotoWithNeighbours(id: string): Promise<PhotoWithNeighbours | null> {
+  const photos = await listPhotos();
+  const index = photos.findIndex((photo) => photo.id === id);
+
+  // No está en la lista: o no existe, o está borrada.
+  if (index === -1) return null;
+
+  const asNeighbour = (photo: PhotoWithUrl | undefined): PhotoNeighbour | null =>
+    photo ? { id: photo.id, thumbUrl: photo.thumbUrl, photo_date: photo.photo_date } : null;
+
+  return {
+    photo: photos[index],
+    prev: asNeighbour(photos[index - 1]),
+    next: asNeighbour(photos[index + 1]),
+    position: index + 1,
+    total: photos.length,
+  };
 }

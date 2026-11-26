@@ -31,11 +31,12 @@ No hay nada que editar en el archivo. Crea de una sola vez:
 | Qué | Detalle |
 |---|---|
 | `photos` | `id, image_url, caption, photo_date, uploaded_by, deleted_at, created_at` |
+| `notes` | Notas de cariño: `id, body, author, deleted_at, created_at` |
 | `app_settings` | Guarda la versión del logo |
 | Bucket `photos` | Privado. Las imágenes se sirven con URL firmada de 1 hora |
 | Bucket `branding` | Público, sólo para el ícono de la app |
 | Políticas RLS | Lectura, inserción y edición abiertas. **DELETE denegado** |
-| Realtime | Activado sobre `photos` |
+| Realtime | Activado sobre `photos` y `notes` |
 
 Para comprobar que quedó bien:
 
@@ -182,15 +183,24 @@ app/
     layout.tsx            Header + cajón + nav inferior + Realtime
     arbol/                Árbol de recuerdos (pantalla principal)
     galeria/              Cuadrícula por años
+    notas/                Notas de cariño (escribir y leer)
     subir/                Formulario de subida
     ajustes/              Logo de la app y ficha del álbum
   foto/[id]/              Detalle a pantalla completa (editar / eliminar)
+  widget/                 Código del widget de Scriptable (iPhone)
 
 components/               UI (AppShell, Polaroid, TreeView, SplashCover…)
+  OnThisDay.tsx           Tira de efemérides sobre la copa del árbol
+  OfflineThumbs.tsx       Limpieza de la caché offline de miniaturas
+  NotesBoard.tsx          Tablón de notas: firma, escribir, nuevas, quitar
+  WhatsNewTour.tsx        Tour de novedades de cada versión
 lib/
   supabase/client.ts      Cliente de navegador
   supabase/server.ts      Cliente de servidor
-  photos.ts               Lectura + firma de URLs
+  photos.ts               Lectura + firma de URLs + vecinos de una foto
+  notes.ts                Lectura de notas (servidor)
+  notesLocal.ts           Firma y notas leídas de este móvil (localStorage)
+  thumbCache.ts           Copia local de las miniaturas (IndexedDB)
   imaging.ts              Redimensionado y recorte en el navegador
   logo.ts                 Rutas y versión del logo
   env.ts                  Comprobación de variables de entorno
@@ -253,6 +263,121 @@ Tres detalles que no son obvios leyendo el código:
 3. **Las fotos anteriores a esto no tienen miniatura.** No pasa nada: si el
    `_thumb` no existe, se usa la grande. Si quieres que también vayan ligeras,
    vuelve a subirlas.
+
+## Pasar de un recuerdo a otro
+
+En el detalle no hace falta volver atrás para ver la siguiente foto: se
+arrastra la foto de lado, se pulsan las flechas de los bordes, o se usan las
+flechas del teclado. Arriba, en el centro, va la posición dentro del álbum
+(`3 / 47`).
+
+El orden es el del álbum — el mismo de la galería, de la más reciente a la más
+antigua. Los vecinos los calcula `getPhotoWithNeighbours` a partir de la lista
+completa, y no con dos consultas `lt`/`gt`: el orden lleva dos criterios
+(`photo_date` y luego `created_at`) y replicarlo en SQL es fácil de romper.
+Además, así las URLs salen del mismo lote firmado que ya usan el árbol y la
+galería, y la miniatura del vecino suele estar ya en la caché del navegador.
+
+Dos detalles que no se ven pero sostienen esto:
+
+- El detalle se monta con `key={photo.id}`. Al saltar de foto la ruta es la
+  misma, así que React reutilizaría el componente y se quedaría abierto el
+  formulario de edición de la foto anterior.
+- Las fotos van con `draggable={false}`. Si no, el navegador de escritorio
+  arranca su propio arrastre de imagen y se come el gesto.
+
+Mientras se edita o se confirma un borrado, las flechas y el gesto se retiran.
+
+## Un día como hoy
+
+Si hay recuerdos de un mismo día de años anteriores, aparece una tira sobre la
+copa del árbol: la foto y "Hace un año". Sale sola; si no hay nada de hoy, no
+se pinta nada.
+
+Se calcula **en el navegador**, no en el servidor, y es a propósito: "hoy"
+depende de la zona horaria, y el servidor de Vercel va en UTC. Calculado allí,
+a partir de cierta hora de la tarde la tira enseñaría las fotos del día
+siguiente.
+
+El 29 de febrero se recoge el 1 de marzo de los años normales. Si no, esos
+recuerdos sólo saldrían una vez cada cuatro años.
+
+## Notas de cariño (versión 1.2)
+
+La pestaña **Notas** es un tablón para dejaros mensajes: lo que escribe uno lo
+lee el otro, al instante, por Realtime.
+
+- **Firma.** No hay cuentas, así que la primera vez cada móvil pide un nombre.
+  Se guarda en `localStorage` y firma las notas de ese dispositivo. Se puede
+  cambiar desde el propio tablón.
+- **Nuevas.** Cada móvil recuerda hasta qué nota ha leído (el `created_at` de
+  la última vista, no la hora del reloj). Las de la otra persona posteriores a
+  eso salen con la etiqueta *Nueva* y la pestaña lleva un sello de latón con el
+  número.
+- **Quitar.** Sólo aparece la papelera en las notas firmadas con tu nombre. Es
+  borrado lógico, como las fotos: marca `deleted_at` y la nota sigue en Supabase.
+
+**Si actualizas desde la 1.1** hay que volver a ejecutar `supabase/schema.sql`
+entero en el SQL Editor (la sección 6 crea la tabla `notes`). Se puede repetir
+sin romper nada. Hasta entonces la página de Notas lo avisa y el resto de la
+app funciona igual. `npm run check` también lo comprueba.
+
+## El tour de novedades
+
+Al abrir la app tras actualizar sale un tour de cuatro pasos que explica lo
+nuevo. Espera a que termine la apertura del álbum y, si toca, al aviso del
+logo. Sale una vez por móvil; desde **Ajustes → Ver las novedades** se puede
+volver a ver.
+
+Para el tour de una versión futura basta con cambiar `TOUR_ID` y los pasos en
+`components/WhatsNewTour.tsx`.
+
+## Widget de notas para iPhone
+
+La última nota que te dejaron, en la pantalla de inicio o de bloqueo, con
+[Scriptable](https://scriptable.app) (gratis). Una PWA no puede tener widgets
+en iOS; Scriptable sí.
+
+- `app/widget/route.ts` sirve en `/widget` el código del widget
+  (`lib/widgetSource.ts`) con la configuración de Supabase delante.
+- En cada iPhone se pega **una vez** un cargador que descarga `/widget` y lo
+  ejecuta. Guarda una copia para funcionar sin conexión. Si cambias el widget,
+  basta con desplegar: los móviles lo recogen solos.
+- El cargador, con la dirección de la app ya puesta y un botón de copiar, está
+  en **Ajustes → Widget para iPhone**. Cópialo desde la app desplegada, no
+  desde localhost.
+- En el widget, en *Parameter*, va tu nombre (el de tu firma en Notas): así
+  enseña la última nota de la otra persona.
+- iOS decide cuándo refrescarlo (cada pocos minutos), no es instantáneo.
+
+## El álbum sin conexión
+
+El service worker no puede cachear las fotos: cada URL de Supabase va firmada
+y caduca, así que lo que guardara hoy sería una dirección muerta mañana. Lo
+que se guarda es otra cosa — el **contenido** de cada miniatura en IndexedDB,
+con la ruta dentro del bucket (`album/abc_thumb.jpg`) como clave, que ésa sí
+es estable.
+
+Cada miniatura que se pinta deja su copia. Cuando la URL firmada falla —no hay
+red, o la firma ya caducó— `PhotoImage` saca el blob de ahí y la foto aparece
+igual. Sólo miniaturas: pesan unos 60 KB y son las que llenan el árbol y la
+galería. La foto grande del detalle se sigue bajando siempre.
+
+Hay un tope de 400 copias. El árbol, que es la única pantalla que ve el álbum
+entero, aprovecha para tirar las de las fotos borradas y, si aún sobran, las
+más antiguas. Lo hace en un hueco libre del navegador, para no competir con la
+carga de las fotos.
+
+⚠️ `PhotoImage` **no puede fiarse sólo de `onLoad` y `onError`**. El HTML llega
+del servidor, así que el navegador empieza a bajar la foto mucho antes de que
+React hidrate; si acaba —bien o mal— en ese hueco, los eventos ya pasaron y
+React no los ve, porque los eventos de imagen no burbujean. Por eso, después de
+cada render, se mira el `<img>` de verdad (`complete` y `naturalWidth`) y se
+pone al día. Sin eso, una foto que cargue rapidísimo se queda invisible para
+siempre y una que falle nunca llega a buscar su copia local.
+
+Si el navegador no deja escribir (modo privado, cuota llena), no pasa nada: la
+app funciona igual, sólo que sin copia offline.
 
 ## El logo de la app
 

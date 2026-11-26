@@ -11,6 +11,8 @@ export type IconName =
   | 'add_photo_alternate'
   | 'add'
   | 'arrow_back'
+  | 'chevron_left'
+  | 'chevron_right'
   | 'edit'
   | 'delete'
   | 'upload'
@@ -22,7 +24,12 @@ export type IconName =
   | 'mail'
   | 'book_2'
   | 'history_edu'
-  | 'image';
+  | 'image'
+  | 'favorite'
+  | 'edit_note'
+  | 'auto_awesome'
+  | 'notifications'
+  | 'content_copy';
 
 export default function Icon({
   name,

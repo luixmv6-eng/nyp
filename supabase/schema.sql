@@ -106,3 +106,39 @@ do $$ begin
   alter publication supabase_realtime add table public.photos;
 exception when others then null;
 end $$;
+
+
+-- 6. Notas de cariño (versión 1.2)
+--    Mensajes cortos que uno deja y el otro lee. Mismo trato que las fotos:
+--    se leen, se escriben y se "borran" marcando deleted_at. Sin DELETE.
+create table if not exists public.notes (
+  id         uuid primary key default gen_random_uuid(),
+  body       text not null check (char_length(body) between 1 and 500),
+  author     text not null check (char_length(author) between 1 and 40),
+  deleted_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists notes_visible_idx
+  on public.notes (created_at desc)
+  where deleted_at is null;
+
+alter table public.notes enable row level security;
+
+drop policy if exists "notas: lectura" on public.notes;
+drop policy if exists "notas: escritura" on public.notes;
+drop policy if exists "notas: cambio" on public.notes;
+
+create policy "notas: lectura" on public.notes
+  for select to anon, authenticated using (true);
+
+create policy "notas: escritura" on public.notes
+  for insert to anon, authenticated with check (true);
+
+create policy "notas: cambio" on public.notes
+  for update to anon, authenticated using (true) with check (true);
+
+do $$ begin
+  alter publication supabase_realtime add table public.notes;
+exception when others then null;
+end $$;

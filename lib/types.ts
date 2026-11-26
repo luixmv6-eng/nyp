@@ -17,3 +17,12 @@ export type AppSetting = {
   updated_at: string;
   updated_by: string | null;
 };
+
+export type Note = {
+  id: string;
+  body: string;
+  /** Nombre con el que se firmó. Sin cuentas, lo elige cada móvil. */
+  author: string;
+  deleted_at: string | null;
+  created_at: string;
+};

@@ -32,6 +32,7 @@ const DEVICES = [
 const PAGES = [
   { name: 'arbol', path: '/arbol' },
   { name: 'galeria', path: '/galeria' },
+  { name: 'notas', path: '/notas' },
   { name: 'subir', path: '/subir' },
   { name: 'ajustes', path: '/ajustes' },
 ];

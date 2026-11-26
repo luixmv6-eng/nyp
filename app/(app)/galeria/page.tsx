@@ -2,7 +2,7 @@ import Link from 'next/link';
 import Polaroid from '@/components/Polaroid';
 import Icon from '@/components/Icon';
 import { listPhotos } from '@/lib/photos';
-import { formatLongDate, yearOf } from '@/lib/utils';
+import { formatLongDate, thumbPathFor, yearOf } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Galería · Nuestro Árbol' };
@@ -69,6 +69,7 @@ export default async function GaleriaPage() {
                         brackets={index % 3 === 0 ? 'diagonal' : 'none'}
                         maxRotation={3.5}
                         priority={chapterIndex === 0 && index < 3}
+                        cacheKey={thumbPathFor(photo.image_url)}
                       />
                     </Link>
                   ))}

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { PhotoWithUrl } from '@/lib/photos';
-import { stableRotation, yearOf } from '@/lib/utils';
+import { stableRotation, thumbPathFor, yearOf } from '@/lib/utils';
 import Icon from '@/components/Icon';
 import PhotoImage from '@/components/PhotoImage';
 
@@ -85,6 +85,7 @@ export default function TreeView({ photos }: { photos: PhotoWithUrl[] }) {
                   seed={photo.id}
                   label={photo.caption?.trim() || yearOf(photo.photo_date)}
                   priority={index >= chronological.length - 3}
+                  cacheKey={thumbPathFor(photo.image_url)}
                 />
               </Link>
             </li>
@@ -115,11 +116,13 @@ function Polaroidish({
   seed,
   label,
   priority = false,
+  cacheKey,
 }: {
   src: string;
   seed: string;
   label: string;
   priority?: boolean;
+  cacheKey?: string;
 }) {
   const rotation = stableRotation(seed, 4);
   return (
@@ -132,6 +135,7 @@ function Polaroidish({
           src={src}
           alt={label}
           priority={priority}
+          cacheKey={cacheKey}
           className="h-full w-full object-cover"
           style={{ filter: 'sepia(0.5) contrast(1.2) brightness(0.9)' }}
         />
