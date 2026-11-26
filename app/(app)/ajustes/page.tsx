@@ -2,6 +2,7 @@ import LogoSettings from '@/components/LogoSettings';
 import ReplayTourButton from '@/components/ReplayTourButton';
 import WidgetSetup from '@/components/WidgetSetup';
 import { countPhotos } from '@/lib/photos';
+import { listNoteStamps } from '@/lib/notes';
 import { getLogoVersion, logoPublicUrl } from '@/lib/logo';
 import { APP_VERSION } from '@/lib/version';
 
@@ -9,7 +10,13 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Ajustes del Libro · Nuestro Árbol' };
 
 export default async function AjustesPage() {
-  const [count, version] = await Promise.all([countPhotos(), getLogoVersion()]);
+  const [count, version, noteStamps] = await Promise.all([
+    countPhotos(),
+    getLogoVersion(),
+    listNoteStamps(200),
+  ]);
+  // Firmas distintas, para saber qué nombre poner en el widget.
+  const authors = [...new Set(noteStamps.map((note) => note.author))];
 
   return (
     <main className="flex flex-col items-center px-6 pb-16 pt-8">
@@ -19,7 +26,7 @@ export default async function AjustesPage() {
 
       <LogoSettings currentLogoUrl={logoPublicUrl(512, version)} />
 
-      <WidgetSetup />
+      <WidgetSetup authors={authors} />
 
       {/* Ficha del álbum */}
       <div className="mt-10 w-full max-w-sm border border-outline-variant/20 bg-surface-container/40 p-6">

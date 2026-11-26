@@ -346,8 +346,9 @@ en iOS; Scriptable sí.
 - El cargador, con la dirección de la app ya puesta y un botón de copiar, está
   en **Ajustes → Widget para iPhone**. Cópialo desde la app desplegada, no
   desde localhost.
-- En el widget, en *Parameter*, va tu nombre (el de tu firma en Notas): así
-  enseña la última nota de la otra persona.
+- En el widget, en *Parameter*, va el nombre de la persona cuyas notas
+  quieres ver, tal como firma en Notas (sin distinguir mayúsculas): en el
+  móvil de uno, el nombre del otro. Ajustes enseña las firmas que ya existen.
 - iOS decide cuándo refrescarlo (cada pocos minutos), no es instantáneo.
 
 ## El álbum sin conexión
